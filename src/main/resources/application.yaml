@@ -19,5 +19,9 @@ spring:
 keycloak:
   base-url: http://localhost:${KEYCLOAK_PORT}
   realm: finflow
+  admin-realm: master
+  admin-client-id: admin-cli
+  admin-username: ${ADMIN_USERNAME}
+  admin-password: ${ADMIN_PASSWORD}
   client-id: finflow-client
   client-secret: ${CLIENT_SECRET}
