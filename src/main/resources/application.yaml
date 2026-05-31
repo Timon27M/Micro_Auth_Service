@@ -1,3 +1,27 @@
+server:
+  port: ${SERVER_PORT}
+
 spring:
   application:
     name: microService
+
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
+    username: auth_user
+    password: auth_password
+    driver-class-name: org.postgresql.Driver
+
+    jpa:
+      hibernate:
+        ddl-auto: validate
+      open-in-view: false
+
+keycloak:
+  base-url: http://localhost:${KEYCLOAK_PORT}
+  realm: finflow
+  admin-realm: master
+  admin-client-id: admin-cli
+  admin-username: ${ADMIN_USERNAME}
+  admin-password: ${ADMIN_PASSWORD}
+  client-id: finflow-client
+  client-secret: ${CLIENT_SECRET}
