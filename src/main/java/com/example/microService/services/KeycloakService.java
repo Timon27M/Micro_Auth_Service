@@ -1,7 +1,9 @@
 package com.example.microService.services;
 
 import com.example.microService.components.KeycloakAdminClient;
+import com.example.microService.components.KeycloakTokenClient;
 import com.example.microService.config.keycloak.KeycloakProperties;
+import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import lombok.RequiredArgsConstructor;
@@ -20,11 +22,20 @@ public class KeycloakService {
     private final WebClient keycloakWebClient;
     private final KeycloakProperties properties;
     private final KeycloakAdminClient keycloakAdminClient;
+    private final KeycloakTokenClient keycloakTokenClient;
 
     public Mono<Void> register(RegisterRequest request) {
         return keycloakAdminClient.getKeycloakProperties()
                 .map(KeycloakTokenResponse::accessToken)
                 .flatMap(token -> createUser(request, token));
+    }
+
+    public Mono<KeycloakTokenResponse> login(LoginRequest request) {
+       return keycloakTokenClient.getToken(request.email(), request.password());
+    }
+
+    public Mono<Void> logout(String refreshToken) {
+        return keycloakTokenClient.logout(refreshToken);
     }
 
     public Mono<Void> createUser(RegisterRequest request, String token) {
