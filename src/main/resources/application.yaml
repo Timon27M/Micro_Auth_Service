@@ -5,16 +5,22 @@ spring:
   application:
     name: microService
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:${KEYCLOAK_PORT}/realms/finflow
+
   datasource:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
     username: auth_user
     password: auth_password
     driver-class-name: org.postgresql.Driver
 
-    jpa:
-      hibernate:
-        ddl-auto: validate
-      open-in-view: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
 
 keycloak:
   base-url: http://localhost:${KEYCLOAK_PORT}

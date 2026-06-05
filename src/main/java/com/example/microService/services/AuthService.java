@@ -1,5 +1,6 @@
 package com.example.microService.services;
 
+import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
@@ -108,5 +109,9 @@ public class AuthService {
                     exchange.getResponse()
                             .addCookie(refreshTokenCookie);
                 }));
+    }
+
+    public Mono<Void> changePassword(String userId, ChangePasswordRequest request) {
+        return keycloakService.changePassword(userId, request.newPassword());
     }
 }

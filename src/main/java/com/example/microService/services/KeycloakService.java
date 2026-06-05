@@ -3,6 +3,7 @@ package com.example.microService.services;
 import com.example.microService.components.KeycloakAdminClient;
 import com.example.microService.components.KeycloakTokenClient;
 import com.example.microService.config.keycloak.KeycloakProperties;
+import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
@@ -38,6 +39,13 @@ public class KeycloakService {
         return keycloakTokenClient.logout(refreshToken);
     }
 
+    public Mono<Void> changePassword(String userId, String newPassword) {
+        return keycloakAdminClient.getKeycloakProperties()
+                .map(KeycloakTokenResponse::accessToken)
+                .flatMap(token ->
+                        resetPassword(userId, newPassword, token));
+    }
+
     public Mono<Void> createUser(RegisterRequest request, String token) {
         Map<String, Object> body = Map.of(
                 "username", request.email(),
@@ -61,6 +69,34 @@ public class KeycloakService {
         return keycloakWebClient.post()
                 .uri("/admin/realms/{realm}/users", properties.realm())
                 .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(Void.class);
+    }
+
+    private Mono<Void> resetPassword(
+            String userId,
+            String password,
+            String adminToken
+    ) {
+
+        Map<String, Object> body = Map.of(
+                "type", "password",
+                "value", password,
+                "temporary", false
+        );
+
+        return keycloakWebClient.put()
+                .uri(
+                        "/admin/realms/{realm}/users/{userId}/reset-password",
+                        properties.realm(),
+                        userId
+                )
+                .header(
+                        "Authorization",
+                        "Bearer " + adminToken
+                )
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .retrieve()

@@ -1,5 +1,6 @@
 package com.example.microService.security;
 
+import com.example.microService.components.CookieServerBearerTokenConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -10,16 +11,26 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityWebFilterChain springSecurityFilterChain(
-            ServerHttpSecurity http
-    ) {
+    public SecurityWebFilterChain filterChain(
+            ServerHttpSecurity http,
+            CookieServerBearerTokenConverter cookieServerBearerTokenConverter, CustomAuthenticationEntryPoint customAuthenticationEntryPoint) {
 
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange ->
-                        exchange.anyExchange().permitAll()
+                        exchange.pathMatchers(
+                                "/auth/login",
+                                "/auth/register",
+                                "/auth/refresh"
+                        ).permitAll()
+                                .anyExchange().authenticated()
                 )
-                .httpBasic(Customizer.withDefaults())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                )
+                .oauth2ResourceServer(
+                        oauth2 -> oauth2.bearerTokenConverter(cookieServerBearerTokenConverter).jwt(Customizer.withDefaults())
+                )
                 .build();
     }
 }
