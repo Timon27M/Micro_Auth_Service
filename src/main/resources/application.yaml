@@ -25,3 +25,7 @@ keycloak:
   admin-password: ${ADMIN_PASSWORD}
   client-id: finflow-client
   client-secret: ${CLIENT_SECRET}
+
+logging:
+  level:
+    org.springframework.security: DEBUG

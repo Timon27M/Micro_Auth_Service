@@ -38,4 +38,37 @@ public class KeycloakTokenClient {
                 .retrieve()
                 .bodyToMono(KeycloakTokenResponse.class);
     }
+
+    public Mono<KeycloakTokenResponse> refreshToken(String refreshToken) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+
+        form.add("grant_type", "refresh_token");
+        form.add("client_id", properties.clientId());
+        form.add("client_secret", properties.clientSecret());
+        form.add("refresh_token", refreshToken);
+
+        return keycloakWebClient.post()
+                .uri("/realms/{realm}/protocol/openid-connect/token", properties.realm())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .bodyValue(form)
+                .retrieve()
+                .bodyToMono(KeycloakTokenResponse.class);
+    }
+
+    public Mono<Void> logout(String refreshToken) {
+        MultiValueMap<String, String> form =
+                new LinkedMultiValueMap<>();
+
+        form.add("client_id", properties.clientId());
+        form.add("client_secret", properties.clientSecret());
+        form.add("refresh_token", refreshToken);
+
+        return keycloakWebClient.post()
+                .uri("/realms/{realm}/protocol/openid-connect/logout",
+                        properties.realm())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .bodyValue(form)
+                .retrieve()
+                .bodyToMono(Void.class);
+    }
 }

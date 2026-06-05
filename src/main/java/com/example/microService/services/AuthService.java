@@ -1,9 +1,18 @@
 package com.example.microService.services;
 
+import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
+import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpCookie;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+
+import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
@@ -12,5 +21,92 @@ public class AuthService {
 
     public Mono<Void> register(RegisterRequest request) {
         return keycloakService.register(request);
+    }
+
+    public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
+        HttpCookie refreshCookie1 =
+                exchange.getRequest()
+                        .getCookies()
+                        .getFirst("refresh_token");
+
+            HttpCookie accessCookie1 =
+                    exchange.getRequest()
+                            .getCookies()
+                            .getFirst("access_token");
+
+        if (refreshCookie1 != null && accessCookie1 != null) {
+            return Mono.error(
+                    new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "You are already logged in!"
+                    )
+            );
+        }
+
+        return keycloakService.login(request)
+                .doOnNext((response) -> {
+
+                    ResponseCookie accessCookie =
+                            ResponseCookie.from("access_token", response.accessToken())
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(Duration.ofMinutes(5))
+                                    .sameSite("Strict")
+                                    .build();
+
+                    ResponseCookie refreshTokenCookie =
+                            ResponseCookie.from("refresh_token", response.refreshToken())
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(Duration.ofDays(7))
+                                    .sameSite("Strict")
+                                    .build();
+
+                    exchange.getResponse()
+                            .addCookie(accessCookie);
+
+                    exchange.getResponse()
+                            .addCookie(refreshTokenCookie);
+                });
+    }
+
+    public Mono<Void> logout(ServerWebExchange exchange) {
+        HttpCookie refreshCookie =
+                exchange.getRequest()
+                        .getCookies()
+                        .getFirst("refresh_token");
+
+        if (refreshCookie == null) {
+            return Mono.error(
+                    new ResponseStatusException(
+                            HttpStatus.UNAUTHORIZED,
+                            "Refresh token not found"
+                    )
+            );
+        }
+
+        return keycloakService.logout(refreshCookie.getValue())
+                .then(Mono.fromRunnable(() -> {
+
+                    ResponseCookie accessCookie =
+                            ResponseCookie.from("access_token", "")
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(0)
+                                    .build();
+
+                    ResponseCookie refreshTokenCookie =
+                            ResponseCookie.from("refresh_token", "")
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(0)
+                                    .build();
+
+                    exchange.getResponse()
+                            .addCookie(accessCookie);
+
+                    exchange.getResponse()
+                            .addCookie(refreshTokenCookie);
+                }));
     }
 }

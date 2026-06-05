@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 
 @Data
 @AllArgsConstructor
-@NoArgsConstructor
 public class DefaultSuccessResponse {
   private int status;
   private String message = "SUCCESS";
@@ -17,6 +16,11 @@ public class DefaultSuccessResponse {
   public DefaultSuccessResponse(String message) {
     this.status = 200;
     this.message = message;
+    this.timestamp = LocalDateTime.now();
+  }
+
+  public DefaultSuccessResponse() {
+    this.status = 200;
     this.timestamp = LocalDateTime.now();
   }
 }
