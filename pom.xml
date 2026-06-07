@@ -118,6 +118,7 @@
 			<artifactId>springboot4-dotenv</artifactId>
 			<version>5.1.0</version>
 		</dependency>
+
 	</dependencies>
 
 	<build>
@@ -135,7 +136,6 @@
 					<target>17</target>
 				</configuration>
 			</plugin>
-
 		</plugins>
 	</build>
 
