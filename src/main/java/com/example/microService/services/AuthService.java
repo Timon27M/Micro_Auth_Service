@@ -1,12 +1,15 @@
 package com.example.microService.services;
 
+import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
+import com.example.microService.dto.kafka.UserCreatedEvent;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
@@ -18,9 +21,22 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class AuthService {
     private final KeycloakService keycloakService;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     public Mono<Void> register(RegisterRequest request) {
-        return keycloakService.register(request);
+        return keycloakService.register(request).flatMap(userId -> {
+            UserCreatedEvent event = new UserCreatedEvent(
+                    userId,
+                    request.email(),
+                    request.firstName(),
+                    request.lastName(),
+                    request.phone()
+            );
+
+            return Mono.fromFuture(
+                    kafkaTemplate.send("user-created", event)
+            ).then();
+        });
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
@@ -108,5 +124,9 @@ public class AuthService {
                     exchange.getResponse()
                             .addCookie(refreshTokenCookie);
                 }));
+    }
+
+    public Mono<Void> changePassword(String userId, ChangePasswordRequest request) {
+        return keycloakService.changePassword(userId, request.newPassword());
     }
 }
