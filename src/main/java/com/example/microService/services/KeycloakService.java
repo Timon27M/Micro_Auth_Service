@@ -3,11 +3,11 @@ package com.example.microService.services;
 import com.example.microService.components.KeycloakAdminClient;
 import com.example.microService.components.KeycloakTokenClient;
 import com.example.microService.config.keycloak.KeycloakProperties;
-import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -25,14 +25,14 @@ public class KeycloakService {
     private final KeycloakAdminClient keycloakAdminClient;
     private final KeycloakTokenClient keycloakTokenClient;
 
-    public Mono<Void> register(RegisterRequest request) {
+    public Mono<String> register(RegisterRequest request) {
         return keycloakAdminClient.getKeycloakProperties()
                 .map(KeycloakTokenResponse::accessToken)
                 .flatMap(token -> createUser(request, token));
     }
 
     public Mono<KeycloakTokenResponse> login(LoginRequest request) {
-       return keycloakTokenClient.getToken(request.email(), request.password());
+        return keycloakTokenClient.getToken(request.email(), request.password());
     }
 
     public Mono<Void> logout(String refreshToken) {
@@ -46,7 +46,7 @@ public class KeycloakService {
                         resetPassword(userId, newPassword, token));
     }
 
-    public Mono<Void> createUser(RegisterRequest request, String token) {
+    public Mono<String> createUser(RegisterRequest request, String token) {
         Map<String, Object> body = Map.of(
                 "username", request.email(),
                 "email", request.email(),
@@ -71,8 +71,21 @@ public class KeycloakService {
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
-                .retrieve()
-                .bodyToMono(Void.class);
+                .exchangeToMono(response -> {
+            if (response.statusCode().is2xxSuccessful()) {
+                String location = response.headers()
+                        .asHttpHeaders()
+                        .getFirst(HttpHeaders.LOCATION);
+
+                String userId = location.substring(location.lastIndexOf('/') + 1);
+
+                return response.bodyToMono(Void.class)
+                        .thenReturn(userId);
+            } else {
+                return response.createException()
+                        .flatMap(Mono::error);
+            }
+        });
     }
 
     private Mono<Void> resetPassword(

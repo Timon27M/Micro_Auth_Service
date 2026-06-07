@@ -21,7 +21,19 @@ public class AuthService {
     private final KeycloakService keycloakService;
 
     public Mono<Void> register(RegisterRequest request) {
-        return keycloakService.register(request);
+        return keycloakService.register(request).flatMap(userId -> {
+            UserCreatedEvent event = new UserCreatedEvent(
+                    userId,
+                    request.email(),
+                    request.firstName(),
+                    request.lastName(),
+                    request.phone()
+            );
+
+            return Mono.fromFuture(
+                    kafkaTemplate.send("user-created", event)
+            ).then();
+        });
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
