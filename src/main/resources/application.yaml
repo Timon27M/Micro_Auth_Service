@@ -23,7 +23,7 @@ spring:
     open-in-view: false
 
   kafka:
-    bootstrap-servers: localhost:29092
+    bootstrap-servers: localhost:${KAFKA_EXTERNAL_PORT}
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
