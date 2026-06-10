@@ -12,7 +12,7 @@ spring:
           issuer-uri: http://localhost:${KEYCLOAK_PORT}/realms/finflow
 
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
+    url: r2dbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
     username: ${DATASOURCE_USERNAME}
     password: ${DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -36,6 +36,15 @@ spring:
           json:
             trusted:
               packages: "*"
+
+#  r2dbc:
+#    url: r2dbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
+#    username: postgres
+#    password: postgres
+#    pool:
+#      initial-size: 10
+#      max-size: 20
+#      max-idle-time: 30m
 
   flyway:
     enabled: true
