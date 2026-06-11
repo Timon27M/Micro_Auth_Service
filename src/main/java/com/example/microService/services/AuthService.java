@@ -22,21 +22,24 @@ import java.time.Duration;
 public class AuthService {
     private final KeycloakService keycloakService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final PhoneService phoneService;
 
     public Mono<Void> register(RegisterRequest request) {
-        return keycloakService.register(request).flatMap(userId -> {
-            UserCreatedEvent event = new UserCreatedEvent(
-                    userId,
-                    request.email(),
-                    request.firstName(),
-                    request.lastName(),
-                    request.phone()
-            );
+        return phoneService.savePhone(request.phone(), request.email())
+                .then(Mono.defer(() -> keycloakService.register(request)))
+                .flatMap(userId -> {
+                    UserCreatedEvent event = new UserCreatedEvent(
+                            userId,
+                            request.email(),
+                            request.firstName(),
+                            request.lastName(),
+                            request.phone()
+                    );
 
-            return Mono.fromFuture(
-                    kafkaTemplate.send("user-created", event)
-            ).then();
-        });
+                    return Mono.fromFuture(
+                            kafkaTemplate.send("user-created", event)
+                    ).then();
+                });
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
@@ -45,10 +48,10 @@ public class AuthService {
                         .getCookies()
                         .getFirst("refresh_token");
 
-            HttpCookie accessCookie1 =
-                    exchange.getRequest()
-                            .getCookies()
-                            .getFirst("access_token");
+        HttpCookie accessCookie1 =
+                exchange.getRequest()
+                        .getCookies()
+                        .getFirst("access_token");
 
         if (refreshCookie1 != null && accessCookie1 != null) {
             return Mono.error(
