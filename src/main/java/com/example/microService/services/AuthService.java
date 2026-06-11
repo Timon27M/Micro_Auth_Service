@@ -22,7 +22,7 @@ import java.time.Duration;
 public class AuthService {
     private final KeycloakService keycloakService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
-    private final PhoneService phoneService;
+    private final UserCredentialService phoneService;
 
     public Mono<Void> register(RegisterRequest request) {
         return phoneService.savePhone(request.phone(), request.email())

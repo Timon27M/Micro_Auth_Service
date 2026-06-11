@@ -1,7 +1,7 @@
 package com.example.microService.services;
 
 import com.example.microService.entities.UserCredential;
-import com.example.microService.repositories.PhoneRepository;
+import com.example.microService.repositories.UserCredentialRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -12,8 +12,8 @@ import reactor.core.publisher.Mono;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class PhoneService {
-    private final PhoneRepository phoneRepository;
+public class UserCredentialService {
+    private final UserCredentialRepository phoneRepository;
 
     public Mono<UserCredential> savePhone(String phoneNumber, String email) {
         return validatePhone(phoneNumber)
