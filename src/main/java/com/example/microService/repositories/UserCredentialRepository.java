@@ -6,7 +6,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.UUID;
 
-public interface PhoneRepository extends R2dbcRepository<UserCredential, UUID> {
+public interface UserCredentialRepository extends R2dbcRepository<UserCredential, UUID> {
     Mono<UserCredential> findByPhone(String phone);
 
     Mono<Boolean> existsByPhone(String phone);
