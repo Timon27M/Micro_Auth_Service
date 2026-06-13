@@ -23,6 +23,11 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring:
+          json:
+            type:
+              mapping: AuthService:com.example.microService.events.UserCreatedEvent
 
     consumer:
       enable-auto-commit: false
@@ -36,15 +41,6 @@ spring:
           json:
             trusted:
               packages: "*"
-
-#  r2dbc:
-#    url: r2dbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
-#    username: postgres
-#    password: postgres
-#    pool:
-#      initial-size: 10
-#      max-size: 20
-#      max-idle-time: 30m
 
   flyway:
     enabled: true

@@ -3,7 +3,7 @@ package com.example.microService.services;
 import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
-import com.example.microService.dto.kafka.UserCreatedEvent;
+import com.example.microService.events.UserCreatedEvent;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpCookie;
