@@ -5,6 +5,8 @@ import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 //import com.example.microService.events.UserCreatedEvent;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.finflow.events.user.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpCookie;
@@ -37,6 +39,16 @@ public class AuthService {
                             request.lastName(),
                             request.phone()
                     );
+
+//                    ObjectMapper mapper = new ObjectMapper();
+//
+//                    try {
+//                        System.out.println(
+//                                mapper.writeValueAsString(event)
+//                        );
+//                    } catch (JsonProcessingException e) {
+//                        throw new RuntimeException(e);
+//                    }
 
                     return Mono.fromFuture(
                             kafkaTemplate.send("user-created", event)
