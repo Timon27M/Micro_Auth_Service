@@ -46,11 +46,6 @@ public class KafkaProducerConfig {
                 "all"
         );
 
-        props.put(
-                JsonSerializer.TYPE_MAPPINGS,
-                "AuthService:com.example.microService.events.UserCreatedEvent"
-        );
-
         return new DefaultKafkaProducerFactory<>(props);
     }
 
