@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableConfigurationProperties(KeycloakProperties.class)
 public class MicroServiceApplication {
 
-	//hello1
+	//heuki
 	public static void main(String[] args) {
 		SpringApplication.run(MicroServiceApplication.class, args);
 	}
