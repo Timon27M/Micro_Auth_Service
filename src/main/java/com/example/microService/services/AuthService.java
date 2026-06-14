@@ -3,8 +3,8 @@ package com.example.microService.services;
 import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
-import com.example.microService.dto.kafka.UserCreatedEvent;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
+import com.finflow.events.user.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
@@ -16,6 +16,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +30,7 @@ public class AuthService {
                 .then(Mono.defer(() -> keycloakService.register(request)))
                 .flatMap(userId -> {
                     UserCreatedEvent event = new UserCreatedEvent(
-                            userId,
+                            UUID.fromString(userId),
                             request.email(),
                             request.firstName(),
                             request.lastName(),
