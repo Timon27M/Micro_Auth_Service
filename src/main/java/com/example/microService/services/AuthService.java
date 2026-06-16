@@ -4,7 +4,8 @@ import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
-import com.finflow.events.user.UserCreatedEvent;
+import com.finflow.events.EventTopics;
+import com.finflow.events.user.create.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
@@ -38,7 +39,7 @@ public class AuthService {
                     );
 
                     return Mono.fromFuture(
-                            kafkaTemplate.send("user-created", event)
+                            kafkaTemplate.send(EventTopics.USER_CREATED, event)
                     ).then();
                 });
     }
