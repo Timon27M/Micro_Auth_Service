@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: microService
+  config:
+    # Указываем Spring, что нужно подгрузить файл .env как properties
+    import: optional:file:.env[.properties]
 
   security:
     oauth2:
