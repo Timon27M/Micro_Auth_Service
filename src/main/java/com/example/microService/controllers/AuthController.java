@@ -40,7 +40,6 @@ public class AuthController {
 
     @PostMapping("/change-password")
     public Mono<DefaultSuccessResponse> changePassword(@RequestBody ChangePasswordRequest changePasswordRequest, Authentication authentication) {
-        JwtAuthenticationToken jwt = (JwtAuthenticationToken) authentication;
 
         String userId = ((JwtAuthenticationToken) authentication).getToken().getSubject();
 

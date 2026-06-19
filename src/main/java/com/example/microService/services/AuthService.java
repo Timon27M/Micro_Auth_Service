@@ -31,6 +31,7 @@ public class AuthService {
                 .then(Mono.defer(() -> keycloakService.register(request)))
                 .flatMap(userId -> {
                     UserCreatedEvent event = new UserCreatedEvent(
+                            null,
                             UUID.fromString(userId),
                             request.email(),
                             request.firstName(),
@@ -39,7 +40,7 @@ public class AuthService {
                     );
 
                     return Mono.fromFuture(
-                            kafkaTemplate.send(EventTopics.USER_CREATED, event)
+                            kafkaTemplate.send(EventTopics.USER_CREATED, userId, event)
                     ).then();
                 });
     }
