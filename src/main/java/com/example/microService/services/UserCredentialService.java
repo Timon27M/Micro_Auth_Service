@@ -26,6 +26,12 @@ public class UserCredentialService {
                 .doOnError(error -> log.error("Error creating UserCredentail: {}", error.getMessage()));
     }
 
+    public Mono<UserCredential> deletePhone(String phoneNumber) {
+        return validatePhone(phoneNumber)
+                .then(checkPhoneExists(phoneNumber))
+                .then(phoneRepository.deleteUserCredentialByPhone(phoneNumber));
+    }
+
     private Mono<Void> validatePhone(String phone) {
         if (phone == null || !phone.matches("^[0-9]{12}$")) {
             return Mono.error(new IllegalArgumentException("Invalid phone format. Must be 12 digits"));
@@ -67,4 +73,15 @@ public class UserCredentialService {
                 ))
                         : Mono.empty());
     }
+
+    private Mono<Void> checkPhoneExists(String phoneNumber) {
+        return phoneRepository.existsByPhone(phoneNumber)
+                .flatMap(exists -> !exists
+                        ? Mono.error(new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Email already exists"
+                ))
+                        : Mono.empty());
+    }
+
 }
