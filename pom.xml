@@ -217,7 +217,7 @@
 							<workingDirectory>${project.basedir}/auth_service_infra</workingDirectory>
 							<arguments>
 								<argument>--env-file</argument>
-								<argument>../.env</argument>
+								<argument>${project.basedir}/.env.docker</argument>
 								<argument>up</argument>
 								<argument>-d</argument>
 								<argument>--build</argument>
