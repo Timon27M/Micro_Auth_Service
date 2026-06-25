@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -25,24 +26,33 @@ public class AuthService {
     private final KeycloakService keycloakService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final UserCredentialService phoneService;
+    private final TransactionalOperator transactionalOperator;
 
     public Mono<Void> register(RegisterRequest request) {
-        return phoneService.savePhone(request.phone(), request.email())
-                .then(Mono.defer(() -> keycloakService.register(request)))
-                .flatMap(userId -> {
-                    UserCreatedEvent event = new UserCreatedEvent(
-                            null,
-                            UUID.fromString(userId),
-                            request.email(),
-                            request.firstName(),
-                            request.lastName(),
-                            request.phone()
-                    );
+        return transactionalOperator.transactional(
+                phoneService.savePhone(request.phone(), request.email())
+                )
+                        .then(Mono.defer(() ->
+                                keycloakService.register(request)
+                                        .onErrorResume(e ->
+                                                transactionalOperator.transactional(
+                                                        phoneService.deletePhone(request.phone())
+                                                ).then(Mono.error(e))
+                        )))
+                        .flatMap(userId -> {
+                            UserCreatedEvent event = new UserCreatedEvent(
+                                    null,
+                                    UUID.fromString(userId),
+                                    request.email(),
+                                    request.firstName(),
+                                    request.lastName(),
+                                    request.phone()
+                            );
 
-                    return Mono.fromFuture(
-                            kafkaTemplate.send(EventTopics.USER_CREATED, userId, event)
-                    ).then();
-                });
+                            return Mono.fromFuture(
+                                    kafkaTemplate.send(EventTopics.USER_CREATED, userId, event)
+                            ).then();
+                        });
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {

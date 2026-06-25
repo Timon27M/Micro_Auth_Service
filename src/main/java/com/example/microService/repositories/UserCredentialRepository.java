@@ -11,4 +11,6 @@ public interface UserCredentialRepository extends R2dbcRepository<UserCredential
 
     Mono<Boolean> existsByPhone(String phone);
     Mono<Boolean> existsByEmail(String email);
+
+    Mono<UserCredential> deleteUserCredentialByPhone(String email);
 }
