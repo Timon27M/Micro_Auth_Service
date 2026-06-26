@@ -85,7 +85,7 @@ services:
       - "${SERVER_PORT}:${SERVER_PORT}"
     networks:
       - auth-network
-      - kafka-network
+      - main-infra_kafka-network
 
 volumes:
   auth_postgres_data:
@@ -94,5 +94,5 @@ volumes:
 networks:
   auth-network:
     driver: bridge
-  kafka-network:
-    driver: bridge
+  main-infra_kafka-network:
+    external: true
