@@ -3,6 +3,7 @@ package com.example.microService.config;
 import io.r2dbc.spi.ConnectionFactories;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.r2dbc.config.AbstractR2dbcConfiguration;
@@ -13,6 +14,20 @@ import static io.r2dbc.spi.ConnectionFactoryOptions.*;
 @Configuration
 @EnableR2dbcRepositories
 public class R2dbcConfig extends AbstractR2dbcConfiguration {
+    @Value("${spring.datasource.port}")
+    private int port;
+
+    @Value("${spring.datasource.host}")
+    private String host;
+
+    @Value("${spring.datasource.username}")
+    private String username;
+
+    @Value("${spring.datasource.password}")
+    private String password;
+
+    @Value("${spring.datasource.name}")
+    private String appName;
 
     @Override
     @Bean
@@ -20,11 +35,11 @@ public class R2dbcConfig extends AbstractR2dbcConfiguration {
         return ConnectionFactories.get(
                 ConnectionFactoryOptions.builder()
                         .option(DRIVER, "postgresql")
-                        .option(HOST, "localhost")
-                        .option(PORT, 5541)
-                        .option(USER, "auth_user")
-                        .option(PASSWORD, "auth_password")
-                        .option(DATABASE, "auth_db")
+                        .option(HOST, host)
+                        .option(PORT, port)
+                        .option(USER, username)
+                        .option(PASSWORD, password)
+                        .option(DATABASE, appName)
                         .build()
         );
     }

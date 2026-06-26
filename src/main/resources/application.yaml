@@ -4,24 +4,27 @@ server:
 spring:
   application:
     name: microService
-  config:
-    # Указываем Spring, что нужно подгрузить файл .env как properties
-    import: optional:file:.env[.properties]
+#  config:
+#    # Указываем Spring, что нужно подгрузить файл .env как properties
+#    import: optional:file:.env[.properties]
 
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:${KEYCLOAK_PORT}/realms/finflow
+          issuer-uri: http://${KEYCLOAK_APP_HOST}:${KEYCLOAK_APP_PORT}/realms/finflow
 
   datasource:
-    url: r2dbc:postgresql://localhost:${POSTGRES_PORT}/auth_db
+    url: r2dbc:postgresql://${DATASOURCE_HOST}:${DATASOURCE_PORT}/${DATASOURCE_NAME}
     username: ${DATASOURCE_USERNAME}
     password: ${DATASOURCE_PASSWORD}
+    name: ${DATASOURCE_NAME}
+    port: ${DATASOURCE_PORT}
+    host: ${DATASOURCE_HOST}
     driver-class-name: org.postgresql.Driver
 
   kafka:
-    bootstrap-servers: localhost:${KAFKA_EXTERNAL_PORT}
+    bootstrap-servers: ${KAFKA_HOST}:${KAFKA_EXTERNAL_PORT}
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -54,7 +57,7 @@ spring:
     clean-disabled: false
 
 keycloak:
-  base-url: http://localhost:${KEYCLOAK_PORT}
+  base-url: http://${KEYCLOAK_APP_HOST}:${KEYCLOAK_APP_PORT}
   realm: finflow
   admin-realm: master
   admin-client-id: admin-cli

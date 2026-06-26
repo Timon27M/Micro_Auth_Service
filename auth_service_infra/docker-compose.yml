@@ -5,7 +5,7 @@ services:
   auth-postgres:
     image: postgres:16
     env_file:
-      - .env
+      - ../.env.docker
     container_name: auth-postgres
     restart: unless-stopped
     ports:
@@ -22,7 +22,7 @@ services:
   auth-redis:
     image: redis:7-alpine
     env_file:
-      - .env
+      - ../.env.docker
     container_name: auth-redis
     restart: unless-stopped
     ports:
@@ -33,7 +33,7 @@ services:
   keycloak-postgres:
     image: postgres:16
     env_file:
-      - .env
+      - ../.env.docker
     container_name: keycloak-postgres
     restart: unless-stopped
     ports:
@@ -50,7 +50,7 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.2
     env_file:
-      - .env
+      - ../.env.docker
     container_name: keycloak
     command: start-dev
     restart: unless-stopped
@@ -69,6 +69,24 @@ services:
     networks:
       - auth-network
 
+  auth-service:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: auth-service
+    restart: unless-stopped
+    env_file:
+      - ../.env.docker
+    depends_on:
+      - auth-postgres
+      - auth-redis
+      - keycloak
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
+    networks:
+      - auth-network
+      - main-infra_kafka-network
+
 volumes:
   auth_postgres_data:
   keycloak_postgres_data:
@@ -76,3 +94,5 @@ volumes:
 networks:
   auth-network:
     driver: bridge
+  main-infra_kafka-network:
+    external: true
