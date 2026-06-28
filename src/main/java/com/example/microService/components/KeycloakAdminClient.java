@@ -30,8 +30,8 @@ public class KeycloakAdminClient {
 
         form.add("grant_type", "password");
         form.add("client_id", properties.adminClientId());
-        form.add("username", "Timon");
-        form.add("password", "Qwerqwer");
+        form.add("username", adminUsername);
+        form.add("password", adminPassword);
 
         log.info("Base url {}", properties.baseUrl());
         log.info("Realm {}", properties.adminRealm());

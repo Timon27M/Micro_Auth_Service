@@ -19,10 +19,14 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange ->
                         exchange.pathMatchers(
-                                "/auth/login",
-                                "/auth/register",
-                                "/auth/refresh"
-                        ).permitAll()
+                                        "/auth/login",
+                                        "/auth/register",
+                                        "/auth/refresh",
+                                        "/v3/api-docs/**",
+                                        "/swagger-ui/**",
+                                        "/swagger-ui.html",
+                                        "/webjars/**"
+                                ).permitAll()
                                 .anyExchange().authenticated()
                 )
                 .exceptionHandling(ex -> ex
