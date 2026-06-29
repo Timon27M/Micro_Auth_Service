@@ -3,10 +3,7 @@ server:
 
 spring:
   application:
-    name: microService
-#  config:
-#    # Указываем Spring, что нужно подгрузить файл .env как properties
-#    import: optional:file:.env[.properties]
+    name: auth-service
 
   security:
     oauth2:
@@ -65,6 +62,16 @@ keycloak:
   admin-password: ${ADMIN_PASSWORD}
   client-id: finflow-client
   client-secret: ${CLIENT_SECRET}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    prefer-ip-address: true
 
 logging:
   level:

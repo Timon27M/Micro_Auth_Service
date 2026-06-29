@@ -37,14 +37,6 @@ public class KeycloakAdminClient {
         log.info("Realm {}", properties.adminRealm());
         log.info("Admin {}", adminUsername);
         log.info("Password {}", adminPassword);
-//
-//        log.info("Record={}", properties);
-//
-//        log.info("System ADMIN_PASSWORD={}", System.getenv("ADMIN_PASSWORD"));
-//        log.info("System KEYCLOAK_ADMIN_PASSWORD={}", System.getenv("KEYCLOAK_ADMIN_PASSWORD"));
-//
-//        log.info("env={}", environment.getProperty("keycloak.admin-password"));
-//        log.info("env2={}", environment.getProperty("ADMIN_PASSWORD"));
 
         return keycloakWebClient.post()
                 .uri("/realms/{realm}/protocol/openid-connect/token", properties.adminRealm())
