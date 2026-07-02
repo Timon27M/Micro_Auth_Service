@@ -30,29 +30,29 @@ public class AuthService {
 
     public Mono<Void> register(RegisterRequest request) {
         return transactionalOperator.transactional(
-                phoneService.savePhone(request.phone(), request.email())
+                        phoneService.savePhone(request.phone(), request.email())
                 )
-                        .then(Mono.defer(() ->
-                                keycloakService.register(request)
-                                        .onErrorResume(e ->
-                                                transactionalOperator.transactional(
-                                                        phoneService.deletePhone(request.phone())
-                                                ).then(Mono.error(e))
-                        )))
-                        .flatMap(userId -> {
-                            UserCreatedEvent event = new UserCreatedEvent(
-                                    null,
-                                    UUID.fromString(userId),
-                                    request.email(),
-                                    request.firstName(),
-                                    request.lastName(),
-                                    request.phone()
-                            );
+                .then(Mono.defer(() ->
+                        keycloakService.register(request)
+                                .onErrorResume(e ->
+                                        transactionalOperator.transactional(
+                                                phoneService.deletePhone(request.phone())
+                                        ).then(Mono.error(e))
+                                )))
+                .flatMap(userId -> {
+                    UserCreatedEvent event = new UserCreatedEvent(
+                            null,
+                            UUID.fromString(userId),
+                            request.email(),
+                            request.firstName(),
+                            request.lastName(),
+                            request.phone()
+                    );
 
-                            return Mono.fromFuture(
-                                    kafkaTemplate.send(EventTopics.USER_CREATED, userId, event)
-                            ).then();
-                        });
+                    return Mono.fromFuture(
+                            kafkaTemplate.send(EventTopics.USER_CREATED, userId, event)
+                    ).then();
+                });
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
@@ -82,7 +82,7 @@ public class AuthService {
                             ResponseCookie.from("access_token", response.accessToken())
                                     .httpOnly(true)
                                     .path("/")
-                                    .maxAge(Duration.ofMinutes(5))
+                                    .maxAge(Duration.ofSeconds(response.expiresIn()))
                                     .sameSite("Strict")
                                     .build();
 
@@ -90,7 +90,7 @@ public class AuthService {
                             ResponseCookie.from("refresh_token", response.refreshToken())
                                     .httpOnly(true)
                                     .path("/")
-                                    .maxAge(Duration.ofDays(7))
+                                    .maxAge(Duration.ofSeconds(response.refreshExpiresIn()))
                                     .sameSite("Strict")
                                     .build();
 
@@ -100,6 +100,48 @@ public class AuthService {
                     exchange.getResponse()
                             .addCookie(refreshTokenCookie);
                 });
+    }
+
+    public Mono<KeycloakTokenResponse> updateTokens(ServerWebExchange exchange) {
+        HttpCookie refreshCookie =
+                exchange.getRequest()
+                        .getCookies()
+                        .getFirst("refresh_token");
+
+        if (refreshCookie == null) {
+            return Mono.error(
+                    new ResponseStatusException(
+                            HttpStatus.UNAUTHORIZED,
+                            "Refresh token not found"
+                    )
+            );
+        }
+
+        return keycloakService.updateTokens(refreshCookie.getValue())
+                .doOnNext((response) -> {
+                    ResponseCookie accessCookie =
+                            ResponseCookie.from("access_token", response.accessToken())
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(Duration.ofSeconds(response.expiresIn()))
+                                    .sameSite("Strict")
+                                    .build();
+
+                    ResponseCookie refreshTokenCookie =
+                            ResponseCookie.from("refresh_token", response.refreshToken())
+                                    .httpOnly(true)
+                                    .path("/")
+                                    .maxAge(Duration.ofSeconds(response.refreshExpiresIn()))
+                                    .sameSite("Strict")
+                                    .build();
+
+                    exchange.getResponse()
+                            .addCookie(accessCookie);
+
+                    exchange.getResponse()
+                            .addCookie(refreshTokenCookie);
+                });
+
     }
 
     public Mono<Void> logout(ServerWebExchange exchange) {
