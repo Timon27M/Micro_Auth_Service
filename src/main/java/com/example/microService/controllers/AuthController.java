@@ -4,11 +4,9 @@ import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.global.DefaultSuccessResponse;
-import com.example.microService.dto.keycloak.KeycloakTokenResponse;
 import com.example.microService.services.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +34,11 @@ public class AuthController {
     @PostMapping("/logout")
     public Mono<DefaultSuccessResponse> logout(ServerWebExchange exchange) {
         return authService.logout(exchange).thenReturn(new DefaultSuccessResponse());
+    }
+
+    @GetMapping("/update-tokens")
+    public Mono<DefaultSuccessResponse> updateTokens(ServerWebExchange exchange) {
+        return authService.updateTokens(exchange).thenReturn(new DefaultSuccessResponse());
     }
 
     @PostMapping("/change-password")

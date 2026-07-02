@@ -6,6 +6,7 @@ import com.example.microService.config.keycloak.KeycloakProperties;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -86,6 +87,10 @@ public class KeycloakService {
                         .flatMap(Mono::error);
             }
         });
+    }
+
+    public Mono<KeycloakTokenResponse> updateTokens(@NonNull String refreshToken) {
+        return keycloakTokenClient.refreshToken(refreshToken);
     }
 
     private Mono<Void> resetPassword(
