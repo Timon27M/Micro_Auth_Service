@@ -1,6 +1,12 @@
 server:
   port: ${SERVER_PORT}
 
+grpc:
+  client:
+    account-service:
+      address: static://${GRPC_ACCOUNT_SERVICE_HOST}:${GRPC_ACCOUNT_SERVICE_PORT}
+      negotiationType: plaintext
+
 spring:
   application:
     name: auth-service
@@ -10,6 +16,7 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://${KEYCLOAK_APP_HOST}:${KEYCLOAK_APP_PORT}/realms/finflow
+          jwk-set-uri: http://${KEYCLOAK_APP_HOST}:${KEYCLOAK_APP_PORT}/realms/finflow/protocol/openid-connect/certs
 
   datasource:
     url: r2dbc:postgresql://${DATASOURCE_HOST}:${DATASOURCE_PORT}/${DATASOURCE_NAME}
