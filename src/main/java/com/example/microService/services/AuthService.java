@@ -4,6 +4,9 @@ import com.example.microService.dto.auth.changePassword.ChangePasswordRequest;
 import com.example.microService.dto.auth.login.LoginRequest;
 import com.example.microService.dto.auth.register.RegisterRequest;
 import com.example.microService.dto.keycloak.KeycloakTokenResponse;
+import com.example.microService.grpc.clients.AccountGrpcClient;
+import com.example.microService.helpers.CookieHelper;
+import com.example.microService.security.JwtTokenProvider;
 import com.finflow.events.EventTopics;
 import com.finflow.events.user.create.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
@@ -16,8 +19,8 @@ import org.springframework.transaction.reactive.TransactionalOperator;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
-import java.time.Duration;
 import java.util.UUID;
 
 @Service
@@ -27,6 +30,8 @@ public class AuthService {
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final UserCredentialService phoneService;
     private final TransactionalOperator transactionalOperator;
+    private final AccountGrpcClient accountGrpcClient;
+    private final JwtTokenProvider jwtTokenProvider;
 
     public Mono<Void> register(RegisterRequest request) {
         return transactionalOperator.transactional(
@@ -56,17 +61,10 @@ public class AuthService {
     }
 
     public Mono<KeycloakTokenResponse> login(ServerWebExchange exchange, LoginRequest request) {
-        HttpCookie refreshCookie1 =
-                exchange.getRequest()
-                        .getCookies()
-                        .getFirst("refresh_token");
+        HttpCookie oldAccessCookie = CookieHelper.getCookieValue(exchange, "access_token");
+        HttpCookie oldRefreshCookie = CookieHelper.getCookieValue(exchange, "refresh_token");
 
-        HttpCookie accessCookie1 =
-                exchange.getRequest()
-                        .getCookies()
-                        .getFirst("access_token");
-
-        if (refreshCookie1 != null && accessCookie1 != null) {
+        if (oldRefreshCookie != null && oldAccessCookie != null) {
             return Mono.error(
                     new ResponseStatusException(
                             HttpStatus.BAD_REQUEST,
@@ -76,37 +74,27 @@ public class AuthService {
         }
 
         return keycloakService.login(request)
-                .doOnNext((response) -> {
-
+                .flatMap(response -> {
                     ResponseCookie accessCookie =
-                            ResponseCookie.from("access_token", response.accessToken())
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(Duration.ofSeconds(response.expiresIn()))
-                                    .sameSite("Strict")
-                                    .build();
+                            CookieHelper.buildAccessTokenCookie(response.accessToken(), response.expiresIn());
 
-                    ResponseCookie refreshTokenCookie =
-                            ResponseCookie.from("refresh_token", response.refreshToken())
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(Duration.ofSeconds(response.refreshExpiresIn()))
-                                    .sameSite("Strict")
-                                    .build();
+                    ResponseCookie refreshCookie =
+                            CookieHelper.buildRefreshTokenCookie(response.refreshToken(), response.refreshExpiresIn());
 
-                    exchange.getResponse()
-                            .addCookie(accessCookie);
+                    exchange.getResponse().addCookie(accessCookie);
+                    exchange.getResponse().addCookie(refreshCookie);
 
-                    exchange.getResponse()
-                            .addCookie(refreshTokenCookie);
+                    return jwtTokenProvider.extractUserId(response.accessToken())
+                            .doOnNext(userId ->
+                                    Schedulers.boundedElastic().schedule(() ->
+                                            accountGrpcClient.addToCacheAccountData(UUID.fromString(userId))
+                                    ))
+                            .thenReturn(response);
                 });
     }
 
     public Mono<KeycloakTokenResponse> updateTokens(ServerWebExchange exchange) {
-        HttpCookie refreshCookie =
-                exchange.getRequest()
-                        .getCookies()
-                        .getFirst("refresh_token");
+        HttpCookie refreshCookie = CookieHelper.getCookieValue(exchange, "refresh_token");
 
         if (refreshCookie == null) {
             return Mono.error(
@@ -119,21 +107,8 @@ public class AuthService {
 
         return keycloakService.updateTokens(refreshCookie.getValue())
                 .doOnNext((response) -> {
-                    ResponseCookie accessCookie =
-                            ResponseCookie.from("access_token", response.accessToken())
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(Duration.ofSeconds(response.expiresIn()))
-                                    .sameSite("Strict")
-                                    .build();
-
-                    ResponseCookie refreshTokenCookie =
-                            ResponseCookie.from("refresh_token", response.refreshToken())
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(Duration.ofSeconds(response.refreshExpiresIn()))
-                                    .sameSite("Strict")
-                                    .build();
+                    ResponseCookie accessCookie = CookieHelper.buildAccessTokenCookie(response.accessToken(), response.expiresIn());
+                    ResponseCookie refreshTokenCookie = CookieHelper.buildRefreshTokenCookie(response.refreshToken(), response.refreshExpiresIn());
 
                     exchange.getResponse()
                             .addCookie(accessCookie);
@@ -141,14 +116,10 @@ public class AuthService {
                     exchange.getResponse()
                             .addCookie(refreshTokenCookie);
                 });
-
     }
 
     public Mono<Void> logout(ServerWebExchange exchange) {
-        HttpCookie refreshCookie =
-                exchange.getRequest()
-                        .getCookies()
-                        .getFirst("refresh_token");
+        HttpCookie refreshCookie = CookieHelper.getCookieValue(exchange, "refresh_token");
 
         if (refreshCookie == null) {
             return Mono.error(
@@ -161,20 +132,8 @@ public class AuthService {
 
         return keycloakService.logout(refreshCookie.getValue())
                 .then(Mono.fromRunnable(() -> {
-
-                    ResponseCookie accessCookie =
-                            ResponseCookie.from("access_token", "")
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(0)
-                                    .build();
-
-                    ResponseCookie refreshTokenCookie =
-                            ResponseCookie.from("refresh_token", "")
-                                    .httpOnly(true)
-                                    .path("/")
-                                    .maxAge(0)
-                                    .build();
+                    ResponseCookie accessCookie = CookieHelper.buildAccessTokenCookie("", 0);
+                    ResponseCookie refreshTokenCookie = CookieHelper.buildRefreshTokenCookie("", 0);
 
                     exchange.getResponse()
                             .addCookie(accessCookie);
